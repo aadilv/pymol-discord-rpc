@@ -1,0 +1,14 @@
+# python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# release zips get built locally and attached to GitHub releases
+*.zip
+
+# editors / os
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
