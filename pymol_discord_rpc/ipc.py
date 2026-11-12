@@ -3,8 +3,14 @@ import os
 import socket
 import struct
 import sys
+import time
+import uuid
 
-HEADER = ">II"
+HEADER = "<II"
+
+OP_HANDSHAKE = 0
+OP_FRAME = 1
+OP_CLOSE = 2
 
 
 class DiscordIPC:
@@ -39,9 +45,11 @@ class DiscordIPC:
         else:
             raise ConnectionError("couldn't find Discord, is it running?")
 
-        # handshake is opcode 0
-        self.send(0, {"v": 1, "client_id": self.client_id})
-        return self.recv()
+        self.send(OP_HANDSHAKE, {"v": 1, "client_id": self.client_id})
+        op, reply = self.recv()
+        if op == OP_CLOSE:
+            raise ConnectionError("Discord rejected the handshake: %s" % reply.get("message"))
+        return reply
 
     def send(self, op, payload):
         data = json.dumps(payload).encode("utf-8")
@@ -67,6 +75,18 @@ class DiscordIPC:
         op, length = struct.unpack(HEADER, self._read_exact(8))
         return op, json.loads(self._read_exact(length).decode("utf-8"))
 
+    def command(self, cmd, args):
+        self.send(OP_FRAME, {"cmd": cmd, "args": args, "nonce": str(uuid.uuid4())})
+        op, reply = self.recv()
+        if op == OP_CLOSE:
+            raise ConnectionError("Discord closed the connection: %s" % reply.get("message"))
+        if reply.get("evt") == "ERROR":
+            raise RuntimeError("Discord rejected %s: %s" % (cmd, reply.get("data", {}).get("message")))
+        return reply
+
+    def set_activity(self, activity):
+        return self.command("SET_ACTIVITY", {"pid": os.getpid(), "activity": activity})
+
     def close(self):
         for handle in (self._pipe, self._sock):
             if handle:
@@ -83,8 +103,16 @@ if __name__ == "__main__":
 
     ipc = DiscordIPC(sys.argv[1])
     try:
-        op, reply = ipc.connect()
-        print("op", op)
+        ready = ipc.connect()
+        print("connected as", ready["data"]["user"]["username"])
+
+        reply = ipc.set_activity({
+            "details": "Testing the IPC client",
+            "state": "Hello from plain Python!!!",
+            "timestamps": {"start": int(time.time())},
+        })
         print(json.dumps(reply, indent=2))
+
+        input("presence is live, press enter to quit ")
     finally:
         ipc.close()
