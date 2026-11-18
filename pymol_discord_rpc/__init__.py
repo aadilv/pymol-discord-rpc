@@ -8,7 +8,7 @@ import time
 
 from pymol import cmd
 
-from . import ipc
+from . import ipc, presence
 
 __version__ = "0.0.1"
 
@@ -17,15 +17,6 @@ UPDATE_EVERY = 15
 
 _stop = threading.Event()
 _thread = None
-
-
-def _build_activity(start):
-    count = len(cmd.get_object_list() or [])
-    return {
-        "details": "In PyMOL",
-        "state": "%d object%s loaded" % (count, "" if count == 1 else "s"),
-        "timestamps": {"start": start},
-    }
 
 
 def _run():
@@ -39,7 +30,7 @@ def _run():
                 client = ipc.DiscordIPC(CLIENT_ID)
                 client.connect()
 
-            activity = _build_activity(start)
+            activity = presence.build_activity(start)
             if activity != last:
                 client.set_activity(activity)
                 last = activity
