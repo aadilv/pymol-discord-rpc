@@ -14,6 +14,7 @@ __version__ = "0.0.1"
 
 CLIENT_ID = "1567192552938012724"
 UPDATE_EVERY = 15
+RESEND_EVERY = 30
 
 _stop = threading.Event()
 _thread = None
@@ -23,6 +24,7 @@ def _run():
     start = int(time.time())
     client = None
     last = None
+    last_sent = 0
 
     while not _stop.is_set():
         try:
@@ -31,10 +33,13 @@ def _run():
                 client.connect()
 
             activity = presence.build_activity(start)
-            if activity != last:
+            now = time.time()
+            if activity != last or now - last_sent >= RESEND_EVERY:
                 client.set_activity(activity)
                 last = activity
+                last_sent = now
         except (OSError, RuntimeError):
+            # discord isn't open or went away, try again next tick
             if client:
                 client.close()
             client = None
