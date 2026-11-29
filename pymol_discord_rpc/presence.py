@@ -1,4 +1,6 @@
 """Turns what's on screen in PyMOL into a Discord activity."""
+import re
+
 from pymol import cmd
 
 MAX_NAMES = 3  # names shown before it switches to "+N more"
@@ -12,6 +14,8 @@ WIZARDS = {
     "sculpting": "Sculpting",
     "density": "Looking at density",
 }
+
+PDB_ID = re.compile(r"\d[a-z0-9]{3}|pdb_[a-z0-9]{8}", re.I)
 
 
 def visible_structures():
@@ -40,20 +44,34 @@ def _plural(count, word):
     return "%d %s%s" % (count, word, "" if count == 1 else "s")
 
 
+def is_pdb_id(name):
+    return PDB_ID.match(name) is not None
+
+
+def _names_line(names):
+    public = [n for n in names if is_pdb_id(n)]
+    local = len(names) - len(public)
+
+    line = ", ".join(public[:MAX_NAMES])
+    extra = len(public) - MAX_NAMES
+    if extra > 0:
+        line += " +%d more" % extra
+    if local:
+        local_text = _plural(local, "local structure")
+        line = "%s + %s" % (line, local_text) if line else local_text
+    return line
+
+
 def build_activity(start):
     shown = visible_structures()
 
     if shown:
-        names = ", ".join(shown[:MAX_NAMES])
-        extra = len(shown) - MAX_NAMES
-        if extra > 0:
-            names += " +%d more" % extra
-
+        names = _names_line(shown)
         doing = current_activity()
-        details = "%s · %s" % (doing, names) if doing else "Viewing " + names
+        details = "%s \u00b7 %s" % (doing, names) if doing else "Viewing " + names
 
         atoms = sum(cmd.count_atoms(name, quiet=1) for name in shown)
-        state = "%s · %s atoms" % (_plural(len(shown), "structure"), "{:,}".format(atoms))
+        state = "%s \u00b7 %s atoms" % (_plural(len(shown), "structure"), "{:,}".format(atoms))
     else:
         hidden = len(loaded_structures())
         if hidden:
