@@ -1,4 +1,5 @@
 """Turns what's on screen in PyMOL into a Discord activity."""
+import os
 import re
 
 from pymol import cmd
@@ -15,6 +16,7 @@ WIZARDS = {
     "density": "Looking at density",
 }
 
+PRIVACY_MODES = ("full", "pdb", "private")
 PDB_ID = re.compile(r"\d[a-z0-9]{3}|pdb_[a-z0-9]{8}", re.I)
 
 
@@ -48,8 +50,8 @@ def is_pdb_id(name):
     return PDB_ID.match(name) is not None
 
 
-def _names_line(names):
-    public = [n for n in names if is_pdb_id(n)]
+def _names_line(names, privacy):
+    public = names if privacy == "full" else [n for n in names if is_pdb_id(n)]
     local = len(names) - len(public)
 
     line = ", ".join(public[:MAX_NAMES])
@@ -62,16 +64,23 @@ def _names_line(names):
     return line
 
 
-def build_activity(start):
+def build_activity(start, privacy="pdb"):
     shown = visible_structures()
 
-    if shown:
-        names = _names_line(shown)
+    if shown and privacy == "private":
+        details = current_activity() or "Working on a structure"
+        state = "Private session"
+    elif shown:
+        names = _names_line(shown, privacy)
         doing = current_activity()
         details = "%s \u00b7 %s" % (doing, names) if doing else "Viewing " + names
 
         atoms = sum(cmd.count_atoms(name, quiet=1) for name in shown)
         state = "%s \u00b7 %s atoms" % (_plural(len(shown), "structure"), "{:,}".format(atoms))
+
+        session = cmd.get("session_file")
+        if privacy == "full" and session:
+            state = "%s \u00b7 %s" % (os.path.basename(session), state)
     else:
         hidden = len(loaded_structures())
         if hidden:

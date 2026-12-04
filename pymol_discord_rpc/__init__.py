@@ -7,6 +7,7 @@ import threading
 import time
 
 from pymol import cmd
+from pymol.plugins import pref_get
 
 from . import ipc, presence
 
@@ -14,6 +15,7 @@ __version__ = "0.0.1"
 
 CLIENT_ID = "1567192552938012724"
 UPDATE_EVERY = 15
+PRIVACY_KEY = "DISCORD_RPC_PRIVACY"
 RESEND_EVERY = 30
 
 _stop = threading.Event()
@@ -32,7 +34,7 @@ def _run():
                 client = ipc.DiscordIPC(CLIENT_ID)
                 client.connect()
 
-            activity = presence.build_activity(start)
+            activity = presence.build_activity(start, pref_get(PRIVACY_KEY, "pdb"))
             now = time.time()
             if activity != last or now - last_sent >= RESEND_EVERY:
                 client.set_activity(activity)
