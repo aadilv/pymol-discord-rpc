@@ -7,7 +7,7 @@ import threading
 import time
 
 from pymol import cmd
-from pymol.plugins import pref_get
+from pymol.plugins import pref_get, pref_save, pref_set
 
 from . import ipc, presence
 
@@ -56,7 +56,7 @@ def _run():
         client.close()
 
 
-def discord_rpc(action="status"):
+def discord_rpc(action="status", value=""):
     """
 DESCRIPTION
 
@@ -65,6 +65,8 @@ DESCRIPTION
 USAGE
 
     discord_rpc [ on | off | status ]
+
+    discord_rpc privacy, [ full | pdb | private ]
     """
     global _thread
     action = str(action).strip().lower()
@@ -85,9 +87,17 @@ USAGE
         _stop.set()
         print(" discord_rpc: off")
     elif action == "status":
-        print(" discord_rpc: %s" % ("on" if running else "off"))
+        print(" discord_rpc: %s, privacy %s" % ("on" if running else "off", pref_get(PRIVACY_KEY, "pdb")))
+    elif action == "privacy":
+        mode = str(value).strip().lower()
+        if mode not in presence.PRIVACY_MODES:
+            print(" discord_rpc: privacy is %s, use full, pdb or private" % pref_get(PRIVACY_KEY, "pdb"))
+            return
+        pref_set(PRIVACY_KEY, mode)
+        pref_save(quiet=1)
+        print(" discord_rpc: privacy set to %s" % mode)
     else:
-        print(" discord_rpc: unknown option '%s', use on, off or status" % action)
+        print(" discord_rpc: unknown option '%s', use on, off, status or privacy" % action)
 
 
 cmd.extend("discord_rpc", discord_rpc)
