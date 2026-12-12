@@ -7,7 +7,7 @@ import threading
 import time
 
 from pymol import cmd
-from pymol.plugins import pref_get, pref_save, pref_set
+from pymol.plugins import addmenuitemqt, pref_get, pref_save, pref_set
 
 from . import ipc, presence
 
@@ -103,5 +103,10 @@ USAGE
 cmd.extend("discord_rpc", discord_rpc)
 
 
+def _toggle():
+    discord_rpc("off" if _thread is not None and _thread.is_alive() else "on")
+
+
 def __init_plugin__(app=None):
+    addmenuitemqt("Discord Presence (on/off)", _toggle)
     discord_rpc("on")
