@@ -24,7 +24,12 @@ class DiscordIPC:
             return [r"\\?\pipe\discord-ipc-%d" % i for i in range(10)]
         base = (os.environ.get("XDG_RUNTIME_DIR") or os.environ.get("TMPDIR")
                 or os.environ.get("TMP") or os.environ.get("TEMP") or "/tmp")
-        return [os.path.join(base, "discord-ipc-%d" % i) for i in range(10)]
+        folders = [
+            base,
+            os.path.join(base, "app", "com.discordapp.Discord"),
+            os.path.join(base, "snap.discord"),
+        ]
+        return [os.path.join(f, "discord-ipc-%d" % i) for f in folders for i in range(10)]
 
     def connect(self):
         for path in self._candidate_paths():
@@ -108,7 +113,7 @@ if __name__ == "__main__":
 
         reply = ipc.set_activity({
             "details": "Testing the IPC client",
-            "state": "Hello from plain Python!!!",
+            "state": "Hello from plain Python",
             "timestamps": {"start": int(time.time())},
         })
         print(json.dumps(reply, indent=2))
