@@ -5,6 +5,7 @@ import re
 from pymol import cmd
 
 MAX_NAMES = 3  # names shown before it switches to "+N more"
+FIELD_MAX = 128
 
 # wizard module name -> show in discord
 WIZARDS = {
@@ -40,6 +41,10 @@ def current_activity():
     if cmd.get_movie_playing():
         return "Playing a movie"
     return None
+
+
+def _fit(text):
+    return text if len(text) <= FIELD_MAX else text[:FIELD_MAX - 3] + "..."
 
 
 def _plural(count, word):
@@ -91,7 +96,7 @@ def build_activity(start, privacy="pdb"):
             state = "No structures loaded"
 
     return {
-        "details": details,
-        "state": state,
+        "details": _fit(details),
+        "state": _fit(state),
         "timestamps": {"start": start},
     }
