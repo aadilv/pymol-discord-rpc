@@ -6,6 +6,7 @@ from pymol import cmd
 
 MAX_NAMES = 3  # names shown before it switches to "+N more"
 FIELD_MAX = 128
+ICON_URL = "https://raw.githubusercontent.com/aadilv/pymol-discord-rpc/main/pymol_discord_rpc/icon.svg.png"
 
 # wizard module name -> show in discord
 WIZARDS = {
