@@ -11,7 +11,7 @@ from pymol.plugins import addmenuitemqt, pref_get, pref_save, pref_set
 
 from . import ipc, presence
 
-__version__ = "0.0.1"
+__version__ = "1.0.0"
 
 CLIENT_ID = "1567192552938012724"
 UPDATE_EVERY = 15
