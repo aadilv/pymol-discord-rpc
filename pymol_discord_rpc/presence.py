@@ -100,4 +100,5 @@ def build_activity(start, privacy="pdb"):
         "details": _fit(details),
         "state": _fit(state),
         "timestamps": {"start": start},
+        "assets": {"large_image": ICON_URL, "large_text": "PyMOL"},
     }
