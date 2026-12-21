@@ -1,5 +1,7 @@
 # pymol-discord-rpc
 
+<img width="840" height="630" alt="pymol-discord-preview-readme" src="https://github.com/user-attachments/assets/00801e4f-1ef4-4ce2-b422-eaa30ebcba55" />
+
 Discord Rich Presence for PyMOL which shows what you're working on in your Discord profile including structures on screen, atom count, what you're doing (mutating, measuring, playing a movie etc.) and how long your session has been open.
 
 Works on Windows, macOS and Linux, including flatpak and snap Discord. No dependencies.
